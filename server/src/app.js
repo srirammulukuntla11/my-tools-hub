@@ -20,12 +20,16 @@ export function createApp() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const isLocalDevOrigin = (origin) =>
+    process.env.NODE_ENV !== 'production' &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
   app.use(
     cors({
       origin(origin, callback) {
         // Allow requests with no Origin header (e.g. curl, health checks, server-to-server)
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin)) {
+        if (allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
           return callback(null, true);
         }
         return callback(new Error('Not allowed by CORS'));
