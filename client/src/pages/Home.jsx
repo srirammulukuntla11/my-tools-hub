@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, FolderOpen, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
 import SearchBar from '../components/SearchBar';
-import CategoryFilter from '../components/CategoryFilter';
 import ViewToggle from '../components/ViewToggle';
 import ToolCard from '../components/ToolCard';
 import ToolListItem from '../components/ToolListItem';
@@ -12,7 +11,6 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
   const [view, setView] = useState('card');
 
   const fetchTools = useCallback(async () => {
@@ -34,29 +32,25 @@ export default function Home() {
 
   const filteredTools = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return tools.filter((tool) => {
-      const matchesCategory = category === 'All' || tool.category === category;
-      if (!matchesCategory) return false;
-      if (!query) return true;
-      return (
+    if (!query) return tools;
+    return tools.filter(
+      (tool) =>
         tool.name.toLowerCase().includes(query) ||
         tool.description.toLowerCase().includes(query)
-      );
-    });
-  }, [tools, search, category]);
+    );
+  }, [tools, search]);
 
-  const hasFilters = Boolean(search.trim()) || category !== 'All';
+  const hasFilters = Boolean(search.trim());
 
   const resetFilters = () => {
     setSearch('');
-    setCategory('All');
   };
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <section className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-          Tools &amp; Projects Directory
+          Tools Directory
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
           A curated collection of developer utilities, AI agents, automations, and web
@@ -64,7 +58,7 @@ export default function Home() {
         </p>
       </section>
 
-      <section aria-label="Search and filters" className="mb-6 space-y-4">
+      <section aria-label="Search and view options" className="mb-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchBar value={search} onChange={setSearch} />
           <div className="flex items-center justify-between gap-3 sm:justify-end">
@@ -76,8 +70,6 @@ export default function Home() {
             <ViewToggle view={view} onChange={setView} />
           </div>
         </div>
-
-        <CategoryFilter selected={category} onSelect={setCategory} />
       </section>
 
       {loading ? (
