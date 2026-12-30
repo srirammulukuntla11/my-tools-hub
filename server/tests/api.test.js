@@ -103,9 +103,10 @@ describe('My Tools Hub API', () => {
       .send({
         name: '',
         description: 'abc',
-        category: 'Nonexistent Category',
+        category: '',
         liveUrl: 'javascript:alert(1)',
         githubUrl: 'not-a-url',
+        logoUrl: 'javascript:alert(1)',
       });
 
     expect(invalidPayload.status).toBe(400);
@@ -114,12 +115,15 @@ describe('My Tools Hub API', () => {
     expect(invalidPayload.body.details).toHaveProperty('category');
     expect(invalidPayload.body.details).toHaveProperty('liveUrl');
     expect(invalidPayload.body.details).toHaveProperty('githubUrl');
+    expect(invalidPayload.body.details).toHaveProperty('logoUrl');
   });
 
   it('supports full CRUD, publish/unpublish visibility, search, and category filtering', async () => {
     const { agent, csrfToken } = await loginAsAdmin();
 
-    // 1. Create an unpublished tool
+    // 1. Create an unpublished tool with a logo
+    const sampleLogo =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     const createRes = await agent
       .post('/api/admin/tools')
       .set('X-CSRF-Token', csrfToken)
@@ -129,10 +133,12 @@ describe('My Tools Hub API', () => {
         category: 'AI Agents',
         liveUrl: 'https://prompt-studio.example.com',
         githubUrl: 'https://github.com/example/prompt-studio',
+        logoUrl: sampleLogo,
         isPublished: false,
       });
 
     expect(createRes.status).toBe(201);
+    expect(createRes.body.tool.logoUrl).toBe(sampleLogo);
     const toolId = createRes.body.tool._id;
 
     // 2. Public API must NOT return unpublished tool
@@ -153,11 +159,12 @@ describe('My Tools Hub API', () => {
     expect(publishRes.status).toBe(200);
     expect(publishRes.body.tool.isPublished).toBe(true);
 
-    // 5. Public API now returns it
+    // 5. Public API now returns it (including logoUrl)
     const publicAfter = await request(app).get('/api/tools');
     expect(publicAfter.status).toBe(200);
     expect(publicAfter.body.tools).toHaveLength(1);
     expect(publicAfter.body.tools[0].name).toBe('Prompt Studio');
+    expect(publicAfter.body.tools[0].logoUrl).toBe(sampleLogo);
 
     // 6. Search + category filtering together
     const searchMatch = await request(app).get('/api/tools?search=llm&category=AI%20Agents');

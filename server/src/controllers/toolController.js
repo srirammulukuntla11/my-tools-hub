@@ -18,9 +18,6 @@ export async function getPublicTools(req, res, next) {
     const { search, category } = req.query;
 
     if (typeof category === 'string' && category.trim() && category.trim() !== 'All') {
-      if (!TOOL_CATEGORIES.includes(category.trim())) {
-        return res.json({ tools: [], categories: TOOL_CATEGORIES });
-      }
       filter.category = category.trim();
     }
 
@@ -30,7 +27,7 @@ export async function getPublicTools(req, res, next) {
     }
 
     const tools = await Tool.find(filter)
-      .select('name description category liveUrl githubUrl createdAt updatedAt')
+      .select('name description category liveUrl githubUrl logoUrl createdAt updatedAt')
       .sort({ createdAt: -1 })
       .lean();
 

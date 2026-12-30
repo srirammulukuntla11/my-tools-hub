@@ -1,17 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, FolderOpen, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ArrowUpDown, ChevronDown, FolderOpen, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
+import { TOOL_CATEGORIES } from '../constants/categories';
 import SearchBar from '../components/SearchBar';
+import CategoryFilter from '../components/CategoryFilter';
 import ViewToggle from '../components/ViewToggle';
 import ToolCard from '../components/ToolCard';
 import ToolListItem from '../components/ToolListItem';
+import ToolDetailsModal from '../components/ToolDetailsModal';
 
 export default function Home() {
   const [tools, setTools] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
   const [view, setView] = useState('card');
+  const [selectedTool, setSelectedTool] = useState(null);
+
+  const searchInputRef = useRef(null);
 
   const fetchTools = useCallback(async () => {
     setLoading(true);
@@ -30,123 +38,204 @@ export default function Home() {
     fetchTools();
   }, [fetchTools]);
 
+  // Global keyboard shortcut: Ctrl+K / Cmd+K or '/' focuses search
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'Escape' && document.activeElement === searchInputRef.current) {
+        if (search) {
+          setSearch('');
+        } else {
+          searchInputRef.current?.blur();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [search]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = { All: tools.length };
+    for (const cat of TOOL_CATEGORIES) {
+      counts[cat] = 0;
+    }
+    for (const tool of tools) {
+      const cat = tool.category || 'Other';
+      counts[cat] = (counts[cat] || 0) + 1;
+    }
+    return counts;
+  }, [tools]);
+
   const filteredTools = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return tools;
-    return tools.filter(
-      (tool) =>
+    const result = tools.filter((tool) => {
+      const matchesCategory =
+        selectedCategory === 'All' || tool.category === selectedCategory;
+      if (!matchesCategory) return false;
+      if (!query) return true;
+      return (
         tool.name.toLowerCase().includes(query) ||
-        tool.description.toLowerCase().includes(query)
-    );
-  }, [tools, search]);
+        tool.description.toLowerCase().includes(query) ||
+        (tool.category && tool.category.toLowerCase().includes(query))
+      );
+    });
 
-  const hasFilters = Boolean(search.trim());
+    if (sortBy === 'az') {
+      return [...result].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return result;
+  }, [tools, search, selectedCategory, sortBy]);
+
+  const hasFilters = Boolean(search.trim()) || selectedCategory !== 'All';
 
   const resetFilters = () => {
     setSearch('');
+    setSelectedCategory('All');
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <section className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-          Tools Directory
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
-          A curated collection of developer utilities, AI agents, automations, and web
-          applications for quick daily access.
-        </p>
-      </section>
+    <main>
+      {/* Main Content */}
+      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
+        {/* Controls Toolbar */}
+        <div aria-label="Search, filter, and view options" className="mb-6 space-y-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="w-full sm:max-w-md">
+                <SearchBar value={search} onChange={setSearch} inputRef={searchInputRef} />
+              </div>
+              {!loading && !error && tools.length > 0 && (
+                <CategoryFilter
+                  selected={selectedCategory}
+                  onSelect={setSelectedCategory}
+                  counts={categoryCounts}
+                />
+              )}
+            </div>
 
-      <section aria-label="Search and view options" className="mb-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <SearchBar value={search} onChange={setSearch} />
-          <div className="flex items-center justify-between gap-3 sm:justify-end">
-            {!loading && !error && (
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {filteredTools.length} {filteredTools.length === 1 ? 'tool' : 'tools'}
-              </span>
-            )}
-            <ViewToggle view={view} onChange={setView} />
+            <div className="flex items-center justify-between gap-2.5 lg:justify-end">
+              {!loading && !error && (
+                <span className="font-mono text-xs text-[#7C7E8B] dark:text-slate-400">
+                  {filteredTools.length} {filteredTools.length === 1 ? 'tool' : 'tools'}
+                </span>
+              )}
+              <div className="relative inline-flex items-center">
+                <ArrowUpDown
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#7C7E8B] dark:text-slate-400"
+                />
+                <select
+                  aria-label="Sort tools"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="h-9 appearance-none rounded-xl border border-[#7C7E8B]/30 bg-white pl-8 pr-8 text-xs font-medium leading-9 text-[#2B2D38] transition-colors focus:border-[#1982D8] focus:outline-none focus:ring-2 focus:ring-[#1982D8]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:focus:border-[#2998E8]"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="az">Name (A–Z)</option>
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#7C7E8B] dark:text-slate-400"
+                />
+              </div>
+
+              <ViewToggle view={view} onChange={setView} />
+            </div>
           </div>
         </div>
-      </section>
 
-      {loading ? (
-        <div
-          aria-label="Loading tools"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {[1, 2, 3, 4, 5, 6].map((item) => (
-            <div
-              key={item}
-              className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="mb-4 flex justify-between">
-                <div className="h-9 w-9 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                <div className="h-5 w-24 rounded-full bg-slate-200 dark:bg-slate-800" />
-              </div>
-              <div className="h-5 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-2 h-4 w-full rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-1.5 h-4 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
-            </div>
-          ))}
-        </div>
-      ) : error ? (
-        <div
-          role="alert"
-          className="flex flex-col items-center justify-center rounded-xl border border-rose-200 bg-rose-50/70 px-6 py-12 text-center dark:border-rose-900/60 dark:bg-rose-950/20"
-        >
-          <AlertCircle className="h-8 w-8 text-rose-600 dark:text-rose-400" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">
-            Unable to load tools
-          </h2>
-          <p className="mt-1 max-w-md text-sm text-slate-600 dark:text-slate-400">{error}</p>
-          <button
-            type="button"
-            onClick={fetchTools}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
+        {/* Directory Results */}
+        {loading ? (
+          <div
+            aria-label="Loading tools"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Try again</span>
-          </button>
-        </div>
-      ) : filteredTools.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900/50">
-          <FolderOpen className="h-9 w-9 text-slate-400" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">
-            {tools.length === 0
-              ? 'No tools published yet'
-              : 'No matching tools found'}
-          </h2>
-          <p className="mt-1 max-w-md text-sm text-slate-600 dark:text-slate-400">
-            {tools.length === 0
-              ? 'Published tools added from the admin dashboard will appear here.'
-              : 'Try adjusting your search query or selecting a different category.'}
-          </p>
-          {hasFilters && tools.length > 0 && (
+            {[1, 2, 3, 4, 5, 6].map((item) => (
+              <div
+                key={item}
+                className="h-52 animate-pulse rounded-2xl border border-[#7C7E8B]/20 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="mb-4 flex justify-between">
+                  <div className="h-10 w-10 rounded-xl bg-[#E5E7EB] dark:bg-slate-800" />
+                  <div className="h-8 w-8 rounded-lg bg-[#E5E7EB] dark:bg-slate-800" />
+                </div>
+                <div className="h-5 w-2/3 rounded bg-[#E5E7EB] dark:bg-slate-800" />
+                <div className="mt-3 h-4 w-full rounded bg-[#F1F3F5] dark:bg-slate-800/70" />
+                <div className="mt-1.5 h-4 w-4/5 rounded bg-[#F1F3F5] dark:bg-slate-800/70" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white px-6 py-12 text-center shadow-xs dark:border-rose-900/60 dark:bg-slate-900"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+              <AlertCircle className="h-5 w-5" />
+            </div>
+            <h2 className="mt-3.5 text-base font-semibold text-[#2B2D38] dark:text-white">
+              Unable to load tools
+            </h2>
+            <p className="mt-1 max-w-md text-sm text-[#7C7E8B] dark:text-slate-400">{error}</p>
             <button
               type="button"
-              onClick={resetFilters}
-              className="mt-4 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              onClick={fetchTools}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#1982D8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1478CE]"
             >
-              Reset filters
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry connection</span>
             </button>
-          )}
-        </div>
-      ) : view === 'card' ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTools.map((tool) => (
-            <ToolCard key={tool._id} tool={tool} />
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredTools.map((tool) => (
-            <ToolListItem key={tool._id} tool={tool} />
-          ))}
-        </div>
-      )}
+          </div>
+        ) : filteredTools.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#7C7E8B]/35 bg-white px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900/60">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F5F6F8] text-[#7C7E8B] dark:bg-slate-800 dark:text-slate-400">
+              <FolderOpen className="h-5 w-5" />
+            </div>
+            <h2 className="mt-3.5 text-base font-semibold text-[#2B2D38] dark:text-white">
+              {tools.length === 0
+                ? 'No tools published yet'
+                : 'No matching tools found'}
+            </h2>
+            <p className="mt-1 max-w-md text-sm text-[#7C7E8B] dark:text-slate-400">
+              {tools.length === 0
+                ? 'Published tools added from the admin console will appear here.'
+                : 'Try adjusting your search query or selecting a different category.'}
+            </p>
+            {hasFilters && tools.length > 0 && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-4 rounded-xl border border-[#7C7E8B]/30 bg-white px-4 py-2 text-xs font-medium text-[#2B2D38] transition-colors hover:border-[#1982D8] hover:text-[#1982D8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[#2998E8]"
+              >
+                Reset all filters
+              </button>
+            )}
+          </div>
+        ) : view === 'card' ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredTools.map((tool) => (
+              <ToolCard key={tool._id} tool={tool} onViewDetails={setSelectedTool} />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredTools.map((tool) => (
+              <ToolListItem key={tool._id} tool={tool} onViewDetails={setSelectedTool} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <ToolDetailsModal tool={selectedTool} onClose={() => setSelectedTool(null)} />
     </main>
   );
 }

@@ -23,6 +23,24 @@ export function isValidHttpUrl(value) {
   }
 }
 
+/**
+ * Validate an optional tool logo (either an http(s) URL or a base64 image Data URL up to 350KB).
+ */
+export function isValidLogoUrl(value) {
+  if (value === '') return true;
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (trimmed.length > 350_000) return false;
+  if (
+    /^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(
+      trimmed
+    )
+  ) {
+    return true;
+  }
+  return isValidHttpUrl(trimmed);
+}
+
 const toolSchema = new mongoose.Schema(
   {
     name: {
@@ -42,10 +60,9 @@ const toolSchema = new mongoose.Schema(
     category: {
       type: String,
       required: [true, 'Category is required.'],
-      enum: {
-        values: TOOL_CATEGORIES,
-        message: 'Category must be one of the supported categories.',
-      },
+      trim: true,
+      minlength: [2, 'Category must be at least 2 characters.'],
+      maxlength: [50, 'Category must be at most 50 characters.'],
     },
     liveUrl: {
       type: String,
@@ -63,6 +80,15 @@ const toolSchema = new mongoose.Schema(
       validate: {
         validator: (val) => val === '' || isValidHttpUrl(val),
         message: 'GitHub repository URL must be a valid HTTP or HTTPS URL.',
+      },
+    },
+    logoUrl: {
+      type: String,
+      trim: true,
+      default: '',
+      validate: {
+        validator: isValidLogoUrl,
+        message: 'Logo must be a valid image upload or HTTP/HTTPS URL.',
       },
     },
     isPublished: {

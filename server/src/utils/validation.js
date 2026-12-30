@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { TOOL_CATEGORIES, isValidHttpUrl } from '../models/Tool.js';
+import { isValidHttpUrl, isValidLogoUrl } from '../models/Tool.js';
 
 /**
  * Validate and sanitize tool input payload for create/update operations.
- * Returns { errors, data } where errors is a field-keyed map if invalid.
+ * Returns { isValid, errors, data } where errors is a field-keyed map if invalid.
  */
 export function validateToolInput(body) {
   const errors = {};
@@ -14,6 +14,7 @@ export function validateToolInput(body) {
   const category = typeof payload.category === 'string' ? payload.category.trim() : '';
   const liveUrl = typeof payload.liveUrl === 'string' ? payload.liveUrl.trim() : '';
   const githubUrl = typeof payload.githubUrl === 'string' ? payload.githubUrl.trim() : '';
+  const logoUrl = typeof payload.logoUrl === 'string' ? payload.logoUrl.trim() : '';
   const isPublished = Boolean(payload.isPublished);
 
   if (!name) {
@@ -28,8 +29,10 @@ export function validateToolInput(body) {
     errors.description = 'Description must be between 5 and 500 characters.';
   }
 
-  if (!category || !TOOL_CATEGORIES.includes(category)) {
-    errors.category = 'Please select a valid category.';
+  if (!category) {
+    errors.category = 'Category is required.';
+  } else if (category.length < 2 || category.length > 50) {
+    errors.category = 'Category must be between 2 and 50 characters.';
   }
 
   if (!liveUrl) {
@@ -42,6 +45,10 @@ export function validateToolInput(body) {
     errors.githubUrl = 'GitHub repository URL must start with http:// or https://.';
   }
 
+  if (logoUrl && !isValidLogoUrl(logoUrl)) {
+    errors.logoUrl = 'Logo must be a valid image file (max ~250KB) or HTTP/HTTPS URL.';
+  }
+
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
@@ -51,6 +58,7 @@ export function validateToolInput(body) {
       category,
       liveUrl,
       githubUrl,
+      logoUrl,
       isPublished,
     },
   };

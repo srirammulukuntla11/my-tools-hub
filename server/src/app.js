@@ -40,7 +40,7 @@ export function createApp() {
     })
   );
 
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '500kb' }));
   app.use(cookieParser());
 
   app.use('/api', publicRoutes);
