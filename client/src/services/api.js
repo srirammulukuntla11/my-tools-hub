@@ -61,6 +61,13 @@ export const api = {
     const qs = params.toString();
     return request(`/api/tools${qs ? `?${qs}` : ''}`);
   },
+  getPublicPrompts({ search = '', category = 'All' } = {}) {
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('search', search.trim());
+    if (category && category !== 'All') params.set('category', category);
+    const qs = params.toString();
+    return request(`/api/prompts${qs ? `?${qs}` : ''}`);
+  },
 
   // Auth
   getMe() {
@@ -101,6 +108,34 @@ export const api = {
   },
   togglePublish(id, isPublished) {
     return request(`/api/admin/tools/${id}/publish`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isPublished }),
+    });
+  },
+
+  // Admin Prompt Tools
+  getAdminPrompts() {
+    return request('/api/admin/prompts');
+  },
+  createPrompt(payload) {
+    return request('/api/admin/prompts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  updatePrompt(id, payload) {
+    return request(`/api/admin/prompts/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+  deletePrompt(id) {
+    return request(`/api/admin/prompts/${id}`, {
+      method: 'DELETE',
+    });
+  },
+  togglePublishPrompt(id, isPublished) {
+    return request(`/api/admin/prompts/${id}/publish`, {
       method: 'PATCH',
       body: JSON.stringify({ isPublished }),
     });

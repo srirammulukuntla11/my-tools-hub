@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { getPublicTools } from '../controllers/toolController.js';
+import { getPublicPrompts } from '../controllers/promptController.js';
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.get('/health', (req, res) => {
 });
 
 router.get('/tools', getPublicTools);
+router.get('/prompts', getPublicPrompts);
 
 export default router;

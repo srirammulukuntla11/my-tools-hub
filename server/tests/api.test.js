@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../src/app.js';
 import { Tool } from '../src/models/Tool.js';
+import { PromptTool } from '../src/models/PromptTool.js';
 
 let mongoServer;
 let app;
@@ -33,6 +34,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await Tool.deleteMany({});
+  await PromptTool.deleteMany({});
 });
 
 async function loginAsAdmin() {
@@ -216,5 +218,62 @@ describe('My Tools Hub API', () => {
 
     const adminAfter = await agent.get('/api/admin/tools');
     expect(adminAfter.status).toBe(401);
+  });
+
+  it('supports Prompt Tools CRUD, publish visibility, and search', async () => {
+    // Unauthenticated admin prompt endpoint rejected
+    expect((await request(app).get('/api/admin/prompts')).status).toBe(401);
+
+    const { agent, csrfToken } = await loginAsAdmin();
+
+    // Validation check
+    const badPrompt = await agent
+      .post('/api/admin/prompts')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ title: '', description: 'ok', category: 'Invalid', howToUse: 'short', promptText: 'short' });
+    expect(badPrompt.status).toBe(400);
+    expect(badPrompt.body.details).toHaveProperty('title');
+    expect(badPrompt.body.details).toHaveProperty('howToUse');
+    expect(badPrompt.body.details).toHaveProperty('promptText');
+
+    // Create unpublished prompt
+    const createRes = await agent
+      .post('/api/admin/prompts')
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        title: '1-Page Resume Tailor',
+        description: 'Tailor a 1-page resume to a JD with top 3 matching GitHub projects.',
+        category: 'Career & Resume',
+        howToUse: 'Attach your 1-page resume PDF, paste the target Role, Job Description, and GitHub link.',
+        promptText: 'Act as a senior technical recruiter. Review my attached 1-page resume PDF, target role, JD, and GitHub URL...',
+        isPublished: false,
+      });
+    expect(createRes.status).toBe(201);
+    const promptId = createRes.body.prompt._id;
+
+    // Hidden publicly while unpublished
+    const pubBefore = await request(app).get('/api/prompts');
+    expect(pubBefore.status).toBe(200);
+    expect(pubBefore.body.prompts).toHaveLength(0);
+
+    // Publish it
+    const pubToggle = await agent
+      .patch(`/api/admin/prompts/${promptId}/publish`)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ isPublished: true });
+    expect(pubToggle.status).toBe(200);
+    expect(pubToggle.body.prompt.isPublished).toBe(true);
+
+    // Visible publicly & searchable
+    const pubSearch = await request(app).get('/api/prompts?search=resume');
+    expect(pubSearch.status).toBe(200);
+    expect(pubSearch.body.prompts).toHaveLength(1);
+    expect(pubSearch.body.prompts[0].title).toBe('1-Page Resume Tailor');
+
+    // Delete it
+    const delRes = await agent
+      .delete(`/api/admin/prompts/${promptId}`)
+      .set('X-CSRF-Token', csrfToken);
+    expect(delRes.status).toBe(200);
   });
 });

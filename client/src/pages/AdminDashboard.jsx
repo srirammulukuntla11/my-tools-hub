@@ -12,14 +12,17 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { CATEGORY_META, CATEGORY_STYLES, getHostname } from '../constants/categories';
 import ToolForm from '../components/ToolForm';
+import AdminPromptsPanel from '../components/AdminPromptsPanel';
 
 export default function AdminDashboard() {
+  const [activeTab, setActiveTab] = useState('tools');
   const [tools, setTools] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -150,25 +153,69 @@ export default function AdminDashboard() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       {/* Console Header */}
-      <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#2B2D38] dark:text-white">
             Admin Console
           </h1>
           <p className="mt-1 text-sm text-[#7C7E8B] dark:text-slate-400">
-            Manage directory entries, monitor publish status, and curate your workspace.
+            Manage directory tools, prompt tools, and publish status.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openAddForm}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1982D8] px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#1478CE] focus:outline-none focus:ring-2 focus:ring-[#1982D8] focus:ring-offset-2 dark:focus:ring-offset-[#0B1120]"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Tool</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="tablist"
+            aria-label="Admin sections"
+            className="inline-flex items-center rounded-xl border border-[#7C7E8B]/25 bg-white p-1 dark:border-slate-800 dark:bg-[#111827]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'tools'}
+              onClick={() => setActiveTab('tools')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeTab === 'tools'
+                  ? 'bg-[#1982D8] text-white'
+                  : 'text-[#7C7E8B] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Tools</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'prompts'}
+              onClick={() => setActiveTab('prompts')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeTab === 'prompts'
+                  ? 'bg-[#1982D8] text-white'
+                  : 'text-[#7C7E8B] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Prompt Tools</span>
+            </button>
+          </div>
+
+          {activeTab === 'tools' && (
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1982D8] px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#1478CE] focus:outline-none focus:ring-2 focus:ring-[#1982D8] focus:ring-offset-2 dark:focus:ring-offset-[#0B1120]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add Tool</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {activeTab === 'prompts' ? (
+        <AdminPromptsPanel />
+      ) : (
+        <>
 
       {/* KPI Metric Cards */}
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -505,6 +552,8 @@ export default function AdminDashboard() {
           submitting={submitting}
           serverErrors={serverErrors}
         />
+      )}
+        </>
       )}
     </main>
   );

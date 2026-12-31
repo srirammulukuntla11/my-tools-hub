@@ -5,6 +5,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
+import Prompts from './pages/Prompts';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 
@@ -18,6 +19,7 @@ export default function App() {
             <div className="flex-1">
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/prompts" element={<Prompts />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route
                   path="/admin"

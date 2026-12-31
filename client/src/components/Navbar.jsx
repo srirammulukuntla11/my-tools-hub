@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Compass, Info, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { Compass, Info, LayoutDashboard, LogOut, ShieldCheck, Sparkles } from 'lucide-react';
 import AboutModal from './AboutModal';
 import BrandLogo from './BrandLogo';
 import ThemeToggle from './ThemeToggle';
@@ -18,6 +18,8 @@ export default function Navbar() {
   };
 
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isPromptsRoute = location.pathname.startsWith('/prompts');
+  const isToolsRoute = !isAdminRoute && !isPromptsRoute;
 
   return (
     <>
@@ -35,13 +37,25 @@ export default function Navbar() {
             <Link
               to="/"
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
-                !isAdminRoute
+                isToolsRoute
                   ? 'bg-[#F5F6F8] text-[#2B2D38] dark:bg-slate-800 dark:text-white'
                   : 'text-[#7C7E8B] hover:bg-[#F5F6F8] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
               <span>Directory</span>
+            </Link>
+
+            <Link
+              to="/prompts"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
+                isPromptsRoute
+                  ? 'bg-[#F5F6F8] text-[#2B2D38] dark:bg-slate-800 dark:text-white'
+                  : 'text-[#7C7E8B] hover:bg-[#F5F6F8] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Prompt Tools</span>
             </Link>
 
             <button
