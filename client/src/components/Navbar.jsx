@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Compass, Info, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { Home, Info, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
 import AboutModal from './AboutModal';
 import BrandLogo from './BrandLogo';
 import ThemeToggle from './ThemeToggle';
@@ -40,8 +40,8 @@ export default function Navbar() {
                   : 'text-[#7C7E8B] hover:bg-[#F5F6F8] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
               }`}
             >
-              <Compass className="h-3.5 w-3.5" />
-              <span>Directory</span>
+              <Home className="h-3.5 w-3.5" />
+              <span>Home</span>
             </Link>
 
             <button
