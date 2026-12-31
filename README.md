@@ -1,21 +1,23 @@
 # My Tools Hub
 
-A personal, full-stack tools and projects directory where the owner can organize, quickly access, and publicly showcase developer tools, AI agents, automations, and web applications.
+A personal, full-stack tools and prompts directory where the owner can organize, quickly access, and publicly showcase developer tools, AI agents, automations, web applications, and reusable AI prompts.
 
 ## Features
 
 ### Public Directory
-- **Published-only showcase:** Visitors only see tools marked as published.
-- **Search & Category Filtering:** Case-insensitive search across tool names and descriptions combined with category filtering (`All`, `AI Agents`, `n8n Automations`, `AI/ML Projects`, `Developer Tools`, `Full Stack Applications`, `Other`).
-- **Card & List Layouts:** Switch seamlessly between a responsive card grid and a compact list view.
+- **Tools & Prompts Switcher:** Switch seamlessly at the top of the home directory between **Tools** (web apps & utilities) and **Prompts** (reusable AI prompt workflows).
+- **Published-only showcase:** Visitors only see tools and prompts marked as published.
+- **Search & Category Filtering:** Case-insensitive search (`Ctrl+K` / `/` shortcut) combined with dynamic category filter pills with live counts for both Tools and Prompts.
+- **Prompt Copying & Usage Details:** One-click **Copy Prompt** button on prompt cards/rows, plus an **Info** modal showing full **How to Use** instructions and the complete prompt template.
+- **Card & List Layouts:** Switch seamlessly between a responsive card grid and a compact list view, plus sorting (`Newest` / `Name A–Z`).
 - **Light & Dark Themes:** Consistent light/dark theming across all public and admin pages, persisted in `localStorage`.
-- **Direct Links:** Open live applications in a new tab (`rel="noopener noreferrer"`), with an optional GitHub repository link when provided.
+- **Direct Links & Logos:** Open live applications in a new tab (`rel="noopener noreferrer"`), with optional GitHub repository links and optional custom logos for both Tools and Prompts.
 - **Graceful States:** Loading skeletons, empty states, no-match states, and API error recovery.
 
 ### Private Admin Dashboard
 - **Secure Authentication:** Single-owner login backed by bcrypt password hashing, `httpOnly` JWT session cookies, CSRF token validation, and login rate limiting.
-- **Tool Management:** Add, edit, delete (with confirmation), and publish/unpublish tools using a focused 6-field form.
-- **Client & Server Validation:** Validates required fields and ensures URLs use `http://` or `https://`.
+- **Tools & Prompts Management:** Two-tab Admin Console (**Tools** | **Prompts**) to add, edit, delete (with confirmation), and publish/unpublish entries, including optional logo upload (auto-resized PNG/SVG).
+- **Client & Server Validation:** Validates required fields, logo uploads, and ensures URLs use `http://` or `https://`.
 
 ## Technology Stack
 
@@ -31,10 +33,10 @@ A personal, full-stack tools and projects directory where the owner can organize
 my-tools-hub/
 ├── client/                     # React + Vite + Tailwind frontend
 │   ├── src/
-│   │   ├── components/         # Navbar, SearchBar, CategoryFilter, ViewToggle, ToolCard, ToolListItem, ToolForm, etc.
-│   │   ├── constants/          # Supported categories and badge styles
+│   │   ├── components/         # Navbar, SearchBar, CategoryFilter, ViewToggle, ToolCard, PromptCard, ToolForm, PromptForm, AdminPromptsPanel, etc.
+│   │   ├── constants/          # Supported tool/prompt categories and badge styles
 │   │   ├── context/            # ThemeContext, AuthContext
-│   │   ├── pages/              # Home, AdminLogin, AdminDashboard
+│   │   ├── pages/              # Home, Prompts, AdminLogin, AdminDashboard
 │   │   ├── services/           # API client with CSRF and credential handling
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -43,9 +45,9 @@ my-tools-hub/
 ├── server/                     # Node.js + Express backend
 │   ├── src/
 │   │   ├── config/db.js        # MongoDB connection
-│   │   ├── controllers/        # authController, toolController
+│   │   ├── controllers/        # authController, toolController, promptController
 │   │   ├── middleware/         # requireAdmin (JWT + CSRF), errorHandler
-│   │   ├── models/Tool.js      # Tool Mongoose schema
+│   │   ├── models/             # Tool.js, PromptTool.js
 │   │   ├── routes/             # publicRoutes, authRoutes, adminRoutes
 │   │   ├── utils/              # validation, hashPassword CLI
 │   │   ├── app.js              # Express app setup
