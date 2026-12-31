@@ -15,9 +15,6 @@ export async function getPublicPrompts(req, res, next) {
     const { search, category } = req.query;
 
     if (typeof category === 'string' && category.trim() && category.trim() !== 'All') {
-      if (!PROMPT_CATEGORIES.includes(category.trim())) {
-        return res.json({ prompts: [], categories: PROMPT_CATEGORIES });
-      }
       filter.category = category.trim();
     }
 

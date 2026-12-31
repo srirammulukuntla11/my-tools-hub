@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2, Upload, X } from 'lucide-react';
 import { PROMPT_CATEGORIES } from '../constants/categories';
 
+const PRESET_PROMPT_CATEGORIES = PROMPT_CATEGORIES.filter((c) => c !== 'Other');
+
 function processLogoFile(file) {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
@@ -69,9 +71,15 @@ export default function PromptForm({
   const isEditing = Boolean(initialPrompt);
   const fileInputRef = useRef(null);
 
+  const initialCat = initialPrompt?.category || PRESET_PROMPT_CATEGORIES[0];
+  const isPreset = PRESET_PROMPT_CATEGORIES.includes(initialCat);
+
   const [title, setTitle] = useState(initialPrompt?.title || '');
   const [description, setDescription] = useState(initialPrompt?.description || '');
-  const [category, setCategory] = useState(initialPrompt?.category || PROMPT_CATEGORIES[0]);
+  const [categorySelect, setCategorySelect] = useState(isPreset ? initialCat : 'Other');
+  const [customCategory, setCustomCategory] = useState(
+    !isPreset && initialCat !== 'Other' ? initialCat : ''
+  );
   const [howToUse, setHowToUse] = useState(initialPrompt?.howToUse || '');
   const [promptText, setPromptText] = useState(initialPrompt?.promptText || '');
   const [logoUrl, setLogoUrl] = useState(initialPrompt?.logoUrl || '');
@@ -101,6 +109,9 @@ export default function PromptForm({
     }
   };
 
+  const finalCategory =
+    categorySelect === 'Other' ? customCategory.trim() : categorySelect;
+
   const validate = () => {
     const nextErrors = {};
     const t = title.trim();
@@ -116,8 +127,14 @@ export default function PromptForm({
     else if (d.length < 5 || d.length > 500)
       nextErrors.description = 'Description must be between 5 and 500 characters.';
 
-    if (!category || !PROMPT_CATEGORIES.includes(category))
-      nextErrors.category = 'Please select a valid category.';
+    if (!finalCategory) {
+      nextErrors.category =
+        categorySelect === 'Other'
+          ? 'Please enter your custom category name.'
+          : 'Please select a valid category.';
+    } else if (finalCategory.length < 2 || finalCategory.length > 50) {
+      nextErrors.category = 'Category must be between 2 and 50 characters.';
+    }
 
     if (!h) nextErrors.howToUse = 'How to use instructions are required.';
     else if (h.length < 10 || h.length > 2000)
@@ -138,7 +155,7 @@ export default function PromptForm({
     onSubmit({
       title: title.trim(),
       description: description.trim(),
-      category,
+      category: finalCategory,
       howToUse: howToUse.trim(),
       promptText: promptText.trim(),
       logoUrl,
@@ -269,8 +286,8 @@ export default function PromptForm({
             </label>
             <select
               id="prompt-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              value={categorySelect}
+              onChange={(e) => setCategorySelect(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1982D8] focus:outline-none focus:ring-2 focus:ring-[#1982D8]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               {PROMPT_CATEGORIES.map((cat) => (
@@ -279,6 +296,22 @@ export default function PromptForm({
                 </option>
               ))}
             </select>
+
+            {categorySelect === 'Other' && (
+              <div className="mt-2.5">
+                <label htmlFor="prompt-custom-category" className="sr-only">
+                  Custom category name
+                </label>
+                <input
+                  id="prompt-custom-category"
+                  type="text"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="Enter custom category (e.g., Interview Prep, Design)"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#1982D8] focus:outline-none focus:ring-2 focus:ring-[#1982D8]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+            )}
             {errors.category && (
               <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.category}</p>
             )}

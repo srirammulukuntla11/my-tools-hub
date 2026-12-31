@@ -29,10 +29,9 @@ const promptToolSchema = new mongoose.Schema(
     category: {
       type: String,
       required: [true, 'Category is required.'],
-      enum: {
-        values: PROMPT_CATEGORIES,
-        message: 'Category must be one of the supported prompt categories.',
-      },
+      trim: true,
+      minlength: [2, 'Category must be at least 2 characters.'],
+      maxlength: [50, 'Category must be at most 50 characters.'],
     },
     howToUse: {
       type: String,

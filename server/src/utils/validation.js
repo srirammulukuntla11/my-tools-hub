@@ -92,8 +92,10 @@ export function validatePromptInput(body) {
     errors.description = 'Description must be between 5 and 500 characters.';
   }
 
-  if (!category || !PROMPT_CATEGORIES.includes(category)) {
-    errors.category = 'Please select a valid prompt category.';
+  if (!category) {
+    errors.category = 'Category is required.';
+  } else if (category.length < 2 || category.length > 50) {
+    errors.category = 'Category must be between 2 and 50 characters.';
   }
 
   if (!howToUse) {
