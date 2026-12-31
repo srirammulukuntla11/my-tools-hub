@@ -81,6 +81,15 @@ export const PROMPT_CATEGORY_STYLES = {
     'bg-zinc-500/10 text-zinc-700 border-zinc-500/20 dark:bg-zinc-500/15 dark:text-zinc-300 dark:border-zinc-400/20',
 };
 
+export const PROMPT_CATEGORY_META = {
+  'Career & Resume': { dot: 'bg-violet-500' },
+  Coding: { dot: 'bg-emerald-500' },
+  Research: { dot: 'bg-sky-500' },
+  Automation: { dot: 'bg-amber-500' },
+  Writing: { dot: 'bg-indigo-500' },
+  Other: { dot: 'bg-zinc-500' },
+};
+
 export function getHostname(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, '');

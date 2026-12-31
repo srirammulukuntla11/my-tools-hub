@@ -1,11 +1,17 @@
 import { CATEGORY_META, TOOL_CATEGORIES } from '../constants/categories';
 
-export default function CategoryFilter({ selected, onSelect, counts = {} }) {
+export default function CategoryFilter({
+  selected,
+  onSelect,
+  counts = {},
+  categories = TOOL_CATEGORIES,
+  metaMap = CATEGORY_META,
+}) {
   const customCategories = Object.keys(counts).filter(
-    (cat) => cat !== 'All' && !TOOL_CATEGORIES.includes(cat) && (counts[cat] ?? 0) > 0
+    (cat) => cat !== 'All' && !categories.includes(cat) && (counts[cat] ?? 0) > 0
   );
   const activeCategories = [
-    ...TOOL_CATEGORIES.filter((cat) => (counts[cat] ?? 0) > 0),
+    ...categories.filter((cat) => (counts[cat] ?? 0) > 0),
     ...customCategories.sort((a, b) => a.localeCompare(b)),
   ];
 
@@ -24,7 +30,7 @@ export default function CategoryFilter({ selected, onSelect, counts = {} }) {
       {options.map((category) => {
         const isActive = selected === category;
         const count = counts[category] ?? 0;
-        const meta = CATEGORY_META[category] || (category !== 'All' ? CATEGORY_META.Other : null);
+        const meta = metaMap[category] || (category !== 'All' ? CATEGORY_META.Other : null);
 
         return (
           <button

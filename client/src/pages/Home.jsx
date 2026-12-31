@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpDown, ChevronDown, FolderOpen, Layers, RefreshCw, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
-import { TOOL_CATEGORIES } from '../constants/categories';
+import { PROMPT_CATEGORIES, PROMPT_CATEGORY_META, TOOL_CATEGORIES } from '../constants/categories';
 import SearchBar from '../components/SearchBar';
 import CategoryFilter from '../components/CategoryFilter';
 import ViewToggle from '../components/ViewToggle';
@@ -85,6 +85,18 @@ export default function Home() {
     return counts;
   }, [tools]);
 
+  const promptCategoryCounts = useMemo(() => {
+    const counts = { All: prompts.length };
+    for (const cat of PROMPT_CATEGORIES) {
+      counts[cat] = 0;
+    }
+    for (const p of prompts) {
+      const cat = p.category || 'Other';
+      counts[cat] = (counts[cat] || 0) + 1;
+    }
+    return counts;
+  }, [prompts]);
+
   const filteredTools = useMemo(() => {
     const query = search.trim().toLowerCase();
     const result = tools.filter((tool) => {
@@ -108,6 +120,9 @@ export default function Home() {
   const filteredPrompts = useMemo(() => {
     const query = search.trim().toLowerCase();
     const result = prompts.filter((p) => {
+      const matchesCategory =
+        selectedCategory === 'All' || p.category === selectedCategory;
+      if (!matchesCategory) return false;
       if (!query) return true;
       return (
         p.title.toLowerCase().includes(query) ||
@@ -121,12 +136,16 @@ export default function Home() {
       return [...result].sort((a, b) => a.title.localeCompare(b.title));
     }
     return result;
-  }, [prompts, search, sortBy]);
+  }, [prompts, search, selectedCategory, sortBy]);
 
   const activeItems = activeTab === 'tools' ? filteredTools : filteredPrompts;
   const totalActiveCount = activeTab === 'tools' ? tools.length : prompts.length;
-  const hasFilters =
-    Boolean(search.trim()) || (activeTab === 'tools' && selectedCategory !== 'All');
+  const hasFilters = Boolean(search.trim()) || selectedCategory !== 'All';
+
+  const handleTabSwitch = (tab) => {
+    setActiveTab(tab);
+    setSelectedCategory('All');
+  };
 
   const resetFilters = () => {
     setSearch('');
@@ -148,7 +167,7 @@ export default function Home() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'tools'}
-              onClick={() => setActiveTab('tools')}
+              onClick={() => handleTabSwitch('tools')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                 activeTab === 'tools'
                   ? 'bg-[#1982D8] text-white shadow-xs'
@@ -174,7 +193,7 @@ export default function Home() {
               type="button"
               role="tab"
               aria-selected={activeTab === 'prompts'}
-              onClick={() => setActiveTab('prompts')}
+              onClick={() => handleTabSwitch('prompts')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                 activeTab === 'prompts'
                   ? 'bg-[#1982D8] text-white shadow-xs'
@@ -205,11 +224,13 @@ export default function Home() {
               <div className="w-full sm:max-w-md">
                 <SearchBar value={search} onChange={setSearch} inputRef={searchInputRef} />
               </div>
-              {activeTab === 'tools' && !loading && !error && tools.length > 0 && (
+              {!loading && !error && totalActiveCount > 0 && (
                 <CategoryFilter
                   selected={selectedCategory}
                   onSelect={setSelectedCategory}
-                  counts={categoryCounts}
+                  counts={activeTab === 'tools' ? categoryCounts : promptCategoryCounts}
+                  categories={activeTab === 'tools' ? TOOL_CATEGORIES : PROMPT_CATEGORIES}
+                  metaMap={activeTab === 'tools' ? undefined : PROMPT_CATEGORY_META}
                 />
               )}
             </div>
