@@ -195,7 +195,7 @@ export default function AdminDashboard() {
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Prompt Tools</span>
+              <span>Prompts</span>
             </button>
           </div>
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowUpDown, ChevronDown, FolderOpen, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, ChevronDown, FolderOpen, Layers, RefreshCw, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
 import { TOOL_CATEGORIES } from '../constants/categories';
 import SearchBar from '../components/SearchBar';
@@ -8,9 +8,14 @@ import ViewToggle from '../components/ViewToggle';
 import ToolCard from '../components/ToolCard';
 import ToolListItem from '../components/ToolListItem';
 import ToolDetailsModal from '../components/ToolDetailsModal';
+import PromptCard from '../components/PromptCard';
+import PromptListItem from '../components/PromptListItem';
+import PromptDetailModal from '../components/PromptDetailModal';
 
 export default function Home() {
+  const [activeTab, setActiveTab] = useState('tools');
   const [tools, setTools] = useState([]);
+  const [prompts, setPrompts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -18,25 +23,30 @@ export default function Home() {
   const [sortBy, setSortBy] = useState('newest');
   const [view, setView] = useState('card');
   const [selectedTool, setSelectedTool] = useState(null);
+  const [selectedPrompt, setSelectedPrompt] = useState(null);
 
   const searchInputRef = useRef(null);
 
-  const fetchTools = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const data = await api.getPublicTools();
-      setTools(data.tools || []);
+      const [toolsData, promptsData] = await Promise.all([
+        api.getPublicTools(),
+        api.getPublicPrompts(),
+      ]);
+      setTools(toolsData.tools || []);
+      setPrompts(promptsData.prompts || []);
     } catch (err) {
-      setError(err.message || 'Failed to load tools.');
+      setError(err.message || 'Failed to load directory.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchTools();
-  }, [fetchTools]);
+    fetchAll();
+  }, [fetchAll]);
 
   // Global keyboard shortcut: Ctrl+K / Cmd+K or '/' focuses search
   useEffect(() => {
@@ -95,7 +105,28 @@ export default function Home() {
     return result;
   }, [tools, search, selectedCategory, sortBy]);
 
-  const hasFilters = Boolean(search.trim()) || selectedCategory !== 'All';
+  const filteredPrompts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const result = prompts.filter((p) => {
+      if (!query) return true;
+      return (
+        p.title.toLowerCase().includes(query) ||
+        p.description.toLowerCase().includes(query) ||
+        p.howToUse.toLowerCase().includes(query) ||
+        (p.category && p.category.toLowerCase().includes(query))
+      );
+    });
+
+    if (sortBy === 'az') {
+      return [...result].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return result;
+  }, [prompts, search, sortBy]);
+
+  const activeItems = activeTab === 'tools' ? filteredTools : filteredPrompts;
+  const totalActiveCount = activeTab === 'tools' ? tools.length : prompts.length;
+  const hasFilters =
+    Boolean(search.trim()) || (activeTab === 'tools' && selectedCategory !== 'All');
 
   const resetFilters = () => {
     setSearch('');
@@ -106,6 +137,67 @@ export default function Home() {
     <main>
       {/* Main Content */}
       <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
+        {/* Top Section Switcher: Tools | Prompts */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Directory section"
+            className="inline-flex items-center rounded-xl border border-[#7C7E8B]/25 bg-white p-1 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'tools'}
+              onClick={() => setActiveTab('tools')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                activeTab === 'tools'
+                  ? 'bg-[#1982D8] text-white shadow-xs'
+                  : 'text-[#7C7E8B] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Tools</span>
+              {!loading && (
+                <span
+                  className={`ml-0.5 rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                    activeTab === 'tools'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#F5F6F8] text-[#7C7E8B] dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {tools.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'prompts'}
+              onClick={() => setActiveTab('prompts')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                activeTab === 'prompts'
+                  ? 'bg-[#1982D8] text-white shadow-xs'
+                  : 'text-[#7C7E8B] hover:text-[#2B2D38] dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Prompts</span>
+              {!loading && (
+                <span
+                  className={`ml-0.5 rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
+                    activeTab === 'prompts'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#F5F6F8] text-[#7C7E8B] dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {prompts.length}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
         {/* Controls Toolbar */}
         <div aria-label="Search, filter, and view options" className="mb-6 space-y-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -113,7 +205,7 @@ export default function Home() {
               <div className="w-full sm:max-w-md">
                 <SearchBar value={search} onChange={setSearch} inputRef={searchInputRef} />
               </div>
-              {!loading && !error && tools.length > 0 && (
+              {activeTab === 'tools' && !loading && !error && tools.length > 0 && (
                 <CategoryFilter
                   selected={selectedCategory}
                   onSelect={setSelectedCategory}
@@ -125,7 +217,14 @@ export default function Home() {
             <div className="flex items-center justify-between gap-2.5 lg:justify-end">
               {!loading && !error && (
                 <span className="font-mono text-xs text-[#7C7E8B] dark:text-slate-400">
-                  {filteredTools.length} {filteredTools.length === 1 ? 'tool' : 'tools'}
+                  {activeItems.length}{' '}
+                  {activeTab === 'tools'
+                    ? activeItems.length === 1
+                      ? 'tool'
+                      : 'tools'
+                    : activeItems.length === 1
+                      ? 'prompt'
+                      : 'prompts'}
                 </span>
               )}
               <div className="relative inline-flex items-center">
@@ -188,29 +287,37 @@ export default function Home() {
             <p className="mt-1 max-w-md text-sm text-[#7C7E8B] dark:text-slate-400">{error}</p>
             <button
               type="button"
-              onClick={fetchTools}
+              onClick={fetchAll}
               className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#1982D8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1478CE]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>Retry connection</span>
             </button>
           </div>
-        ) : filteredTools.length === 0 ? (
+        ) : activeItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#7C7E8B]/35 bg-white px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900/60">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F5F6F8] text-[#7C7E8B] dark:bg-slate-800 dark:text-slate-400">
-              <FolderOpen className="h-5 w-5" />
+              {activeTab === 'tools' ? (
+                <FolderOpen className="h-5 w-5" />
+              ) : (
+                <Sparkles className="h-5 w-5" />
+              )}
             </div>
             <h2 className="mt-3.5 text-base font-semibold text-[#2B2D38] dark:text-white">
-              {tools.length === 0
-                ? 'No tools published yet'
-                : 'No matching tools found'}
+              {totalActiveCount === 0
+                ? activeTab === 'tools'
+                  ? 'No tools published yet'
+                  : 'No prompts published yet'
+                : activeTab === 'tools'
+                  ? 'No matching tools found'
+                  : 'No matching prompts found'}
             </h2>
             <p className="mt-1 max-w-md text-sm text-[#7C7E8B] dark:text-slate-400">
-              {tools.length === 0
-                ? 'Published tools added from the admin console will appear here.'
-                : 'Try adjusting your search query or selecting a different category.'}
+              {totalActiveCount === 0
+                ? 'Published entries added from the admin console will appear here.'
+                : 'Try adjusting your search query or filters.'}
             </p>
-            {hasFilters && tools.length > 0 && (
+            {hasFilters && totalActiveCount > 0 && (
               <button
                 type="button"
                 onClick={resetFilters}
@@ -220,22 +327,45 @@ export default function Home() {
               </button>
             )}
           </div>
+        ) : activeTab === 'tools' ? (
+          view === 'card' ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredTools.map((tool) => (
+                <ToolCard key={tool._id} tool={tool} onViewDetails={setSelectedTool} />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredTools.map((tool) => (
+                <ToolListItem key={tool._id} tool={tool} onViewDetails={setSelectedTool} />
+              ))}
+            </div>
+          )
         ) : view === 'card' ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredTools.map((tool) => (
-              <ToolCard key={tool._id} tool={tool} onViewDetails={setSelectedTool} />
+            {filteredPrompts.map((prompt) => (
+              <PromptCard
+                key={prompt._id}
+                prompt={prompt}
+                onViewPrompt={setSelectedPrompt}
+              />
             ))}
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredTools.map((tool) => (
-              <ToolListItem key={tool._id} tool={tool} onViewDetails={setSelectedTool} />
+            {filteredPrompts.map((prompt) => (
+              <PromptListItem
+                key={prompt._id}
+                prompt={prompt}
+                onViewPrompt={setSelectedPrompt}
+              />
             ))}
           </div>
         )}
       </section>
 
       <ToolDetailsModal tool={selectedTool} onClose={() => setSelectedTool(null)} />
+      <PromptDetailModal prompt={selectedPrompt} onClose={() => setSelectedPrompt(null)} />
     </main>
   );
 }
