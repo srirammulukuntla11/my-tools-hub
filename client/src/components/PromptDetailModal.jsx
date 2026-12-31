@@ -32,23 +32,34 @@ export default function PromptDetailModal({ prompt, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2
-                id="prompt-modal-title"
-                className="text-lg font-bold text-[#2B2D38] dark:text-white"
-              >
-                {prompt.title}
-              </h2>
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
-              >
-                {prompt.category}
-              </span>
+          <div className="flex items-start gap-3">
+            {prompt.logoUrl && (
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#7C7E8B]/25 bg-[#F5F6F8] dark:border-slate-700 dark:bg-slate-800">
+                <img
+                  src={prompt.logoUrl}
+                  alt={`${prompt.title} logo`}
+                  className="h-full w-full object-contain p-1"
+                />
+              </div>
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2
+                  id="prompt-modal-title"
+                  className="text-lg font-bold text-[#2B2D38] dark:text-white"
+                >
+                  {prompt.title}
+                </h2>
+                <span
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
+                >
+                  {prompt.category}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-[#7C7E8B] dark:text-slate-300">
+                {prompt.description}
+              </p>
             </div>
-            <p className="mt-1 text-sm text-[#7C7E8B] dark:text-slate-300">
-              {prompt.description}
-            </p>
           </div>
 
           <button

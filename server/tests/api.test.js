@@ -236,7 +236,9 @@ describe('My Tools Hub API', () => {
     expect(badPrompt.body.details).toHaveProperty('howToUse');
     expect(badPrompt.body.details).toHaveProperty('promptText');
 
-    // Create unpublished prompt
+    // Create unpublished prompt with logoUrl
+    const sampleLogo =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     const createRes = await agent
       .post('/api/admin/prompts')
       .set('X-CSRF-Token', csrfToken)
@@ -246,9 +248,11 @@ describe('My Tools Hub API', () => {
         category: 'Career & Resume',
         howToUse: 'Attach your 1-page resume PDF, paste the target Role, Job Description, and GitHub link.',
         promptText: 'Act as a senior technical recruiter. Review my attached 1-page resume PDF, target role, JD, and GitHub URL...',
+        logoUrl: sampleLogo,
         isPublished: false,
       });
     expect(createRes.status).toBe(201);
+    expect(createRes.body.prompt.logoUrl).toBe(sampleLogo);
     const promptId = createRes.body.prompt._id;
 
     // Hidden publicly while unpublished

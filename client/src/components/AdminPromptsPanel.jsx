@@ -319,35 +319,51 @@ export default function AdminPromptsPanel() {
                 key={prompt._id}
                 className="flex flex-col justify-between gap-4 rounded-xl border border-[#7C7E8B]/25 bg-white p-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#111827]"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold text-[#2B2D38] dark:text-white">
-                      {prompt.title}
-                    </h2>
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
-                    >
-                      {prompt.category}
-                    </span>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        prompt.isPublished
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                      }`}
-                    >
-                      {prompt.isPublished ? 'Published' : 'Draft'}
-                    </span>
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {prompt.logoUrl ? (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#7C7E8B]/25 bg-[#F5F6F8] dark:border-slate-700 dark:bg-slate-800">
+                      <img
+                        src={prompt.logoUrl}
+                        alt={`${prompt.title} logo`}
+                        className="h-full w-full object-contain p-1"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1982D8]/10 text-[#1982D8] dark:bg-[#1982D8]/15 dark:text-[#60A5FA]">
+                      <Sparkles className="h-4 w-4" />
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-[#2B2D38] dark:text-white">
+                        {prompt.title}
+                      </h2>
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
+                      >
+                        {prompt.category}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          prompt.isPublished
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                        }`}
+                      >
+                        {prompt.isPublished ? 'Published' : 'Draft'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-[#7C7E8B] dark:text-slate-300">
+                      {prompt.description}
+                    </p>
+                    <p className="mt-1 line-clamp-1 text-xs text-[#7C7E8B] dark:text-slate-400">
+                      <span className="font-semibold text-[#2B2D38] dark:text-slate-200">
+                        How to Use:{' '}
+                      </span>
+                      {prompt.howToUse}
+                    </p>
                   </div>
-                  <p className="mt-1 text-sm text-[#7C7E8B] dark:text-slate-300">
-                    {prompt.description}
-                  </p>
-                  <p className="mt-1 line-clamp-1 text-xs text-[#7C7E8B] dark:text-slate-400">
-                    <span className="font-semibold text-[#2B2D38] dark:text-slate-200">
-                      How to Use:{' '}
-                    </span>
-                    {prompt.howToUse}
-                  </p>
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
