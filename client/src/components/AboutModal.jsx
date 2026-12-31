@@ -39,7 +39,7 @@ export default function AboutModal({ open, onClose }) {
                 About My Tools Hub
               </h2>
               <p className="text-xs text-[#7C7E8B] dark:text-slate-400">
-                Built to solve real daily problems
+                Tools &amp; Prompts built to solve real daily problems
               </p>
             </div>
           </div>
@@ -56,11 +56,14 @@ export default function AboutModal({ open, onClose }) {
 
         <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#7C7E8B] dark:text-slate-300">
           <p>
-            Every tool here started with a problem I faced in my day-to-day work. I created these
-            tools on my own to solve those problems, and kept everything in one place—organized for
-            fast, easy access.
+            Every tool and prompt here started with a problem I faced in my day-to-day work. I
+            built these tools and crafted reusable AI prompts on my own to solve those problems—and
+            kept everything in one place, organized for fast, easy access.
           </p>
-          <p>If any of these tools help your workflow too, feel free to use them.</p>
+          <p>
+            If any of these tools or prompts help your workflow too, feel free to open, copy, and
+            use them.
+          </p>
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#7C7E8B]/20 bg-[#F5F6F8] p-3.5 dark:border-slate-800 dark:bg-slate-900">
