@@ -77,6 +77,7 @@ export function validatePromptInput(body) {
   const category = typeof payload.category === 'string' ? payload.category.trim() : '';
   const howToUse = typeof payload.howToUse === 'string' ? payload.howToUse.trim() : '';
   const promptText = typeof payload.promptText === 'string' ? payload.promptText.trim() : '';
+  const logoUrl = typeof payload.logoUrl === 'string' ? payload.logoUrl.trim() : '';
   const isPublished = Boolean(payload.isPublished);
 
   if (!title) {
@@ -107,6 +108,10 @@ export function validatePromptInput(body) {
     errors.promptText = 'Prompt content must be between 10 and 10000 characters.';
   }
 
+  if (logoUrl && !isValidLogoUrl(logoUrl)) {
+    errors.logoUrl = 'Logo must be a valid image file (max ~250KB) or HTTP/HTTPS URL.';
+  }
+
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
@@ -116,6 +121,7 @@ export function validatePromptInput(body) {
       category,
       howToUse,
       promptText,
+      logoUrl,
       isPublished,
     },
   };

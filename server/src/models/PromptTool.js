@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isValidLogoUrl } from './Tool.js';
 
 export const PROMPT_CATEGORIES = [
   'Career & Resume',
@@ -46,6 +47,15 @@ const promptToolSchema = new mongoose.Schema(
       trim: true,
       minlength: [10, 'Prompt content must be at least 10 characters.'],
       maxlength: [10000, 'Prompt content must be at most 10000 characters.'],
+    },
+    logoUrl: {
+      type: String,
+      trim: true,
+      default: '',
+      validate: {
+        validator: isValidLogoUrl,
+        message: 'Logo must be a valid image file or HTTP/HTTPS URL.',
+      },
     },
     isPublished: {
       type: Boolean,

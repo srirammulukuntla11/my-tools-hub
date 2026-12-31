@@ -27,7 +27,7 @@ export async function getPublicPrompts(req, res, next) {
     }
 
     const prompts = await PromptTool.find(filter)
-      .select('title description category howToUse promptText createdAt updatedAt')
+      .select('title description category howToUse promptText logoUrl createdAt updatedAt')
       .sort({ createdAt: -1 })
       .lean();
 
